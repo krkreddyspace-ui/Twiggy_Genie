@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+:root{font:16px/1.5 system-ui,sans-serif;color:#213b30;background:#faf9f4}
+body,h2,p{margin:0}
+header,.row,nav,#compose{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:16px 5%;background:white;border-bottom:1px solid #e7e6dc}
+strong{font-size:26px;letter-spacing:-1.4px}
+strong span,em,#error{color:#cb481f}
+em{font-family:Georgia}
+button,input,select{font:inherit;color:inherit;border:none;background:none;min-width:0}
+button{cursor:pointer;font-weight:600;font-size:14px;padding:9px 14px;border-radius:30px;background:#efefe7}
+button:hover{filter:brightness(.94)}
+button:disabled{opacity:.5;cursor:default}
+.primary,.mine{background:#214636;color:white}
+main{width:min(1160px,95%);margin:24px auto;display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:32px}
+section{display:flex;flex-direction:column;height:calc(100dvh - 130px);min-height:460px}
+#feed{overflow:auto;flex:1;padding:16px;scrollbar-width:thin}
+#welcome{text-align:center;margin:7vh auto 0;max-width:510px}
+h1{font:normal clamp(36px,4vw,56px)/1.1 Georgia;letter-spacing:-2px;margin:14px auto}
+p,small{color:#627168}
+#ideas{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:28px auto}
+#ideas button,#compose,dialog,aside,.genie{background:white;border:1px solid #e5e4db}
+#compose{padding:10px;border-radius:28px;box-shadow:0 8px 28px #243b3010}
+#prompt{flex:1;padding:8px}
+#send{font-size:24px;width:44px;line-height:26px;background:#c7431e}
+small{text-align:center;display:block;font-size:12px;margin-top:10px}
+aside,dialog{border-radius:24px;padding:24px;align-self:start}
+h2{letter-spacing:-.8px;font-size:21px}
+#preferences{font-size:14px;padding:14px 0;border-bottom:1px dashed #ddd}
+#items{padding:24px 0;min-height:150px}
+#items p{margin-bottom:14px}
+#checkout,#account .primary{width:100%;margin-top:18px;padding:14px}
+label{display:block;font-size:14px;margin-top:12px}
+#account input,select{display:block;padding:10px;width:100%;background:#f6f6ef;border-radius:10px;margin-top:5px}
+fieldset{border:0;padding:0;margin:0}
+dialog{width:min(420px,95%);color:inherit}
+dialog::backdrop{background:#16342766}
+.mine,.genie,.trace{width:fit-content;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:18px;margin:14px 0;padding:14px 18px}
+.mine{margin-left:auto}
+.trace{font-size:13px;color:#587365;padding:0 10px}
+@media(max-width:760px){
+ main{display:flex;flex-direction:column;gap:12px;margin:12px auto}
+ section{height:69dvh;width:100%}
+ aside{width:100%}
+ #welcome{margin:0 auto}
+ #welcome svg{width:110px}
+ #items{min-height:0}
+ strong{font-size:21px}
+ button{padding:8px 10px}
+ header{padding:12px}
+}

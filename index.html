@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Twiggy Genie · Food delivery</title>
+<link rel="stylesheet" href="/style.css">
+<header>
+  <strong><span>✦</span> twiggy <em>genie</em></strong>
+  <nav><button id="profile">Sign in</button><button id="logout" hidden>Log out</button></nav>
+</header>
+<main>
+  <section>
+    <div id="feed" aria-live="polite">
+      <div id="welcome">
+        <svg viewBox="0 0 190 136" width="166" aria-hidden="true">
+          <circle cx="95" cy="68" r="66" fill="#ffe8bd"/>
+          <g stroke="#243c30" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M92 60L159 9M103 63L173 27" fill="none"/>
+            <path d="M64 42Q54 34 64 24M84 42Q74 33 84 20" fill="none"/>
+            <path d="M42 70Q57 38 87 61Q111 29 142 70" fill="#91bb71"/>
+            <path d="M37 66H151Q141 118 94 118T37 66Z" fill="#ff6940"/>
+            <path d="M75 117H112M77 82V86M110 82V86M88 91Q94 98 100 91" fill="none"/>
+          </g>
+          <path d="M28 22L32 34L43 38L32 42L28 54L24 42L13 38L24 34Z" fill="#ff6236"/>
+        </svg>
+        <h1>What sounds good?</h1>
+        <p>Tell me what you’re craving. I’ll check the menu, price and delivery time.</p>
+        <div id="ideas">
+          <button>Something spicy under ₹300</button>
+          <button>Light Jain lunch</button>
+          <button>Dessert under ₹150</button>
+          <button>Suggest dinner</button>
+        </div>
+      </div>
+    </div>
+    <form id="compose">
+      <button type="button" id="mic" aria-label="Speak">Mic</button>
+      <input id="prompt" placeholder="Try “a mild dosa for two”" aria-label="Message Genie" required maxlength="1000">
+      <button class="primary" aria-label="Send" id="send">↑</button>
+    </form>
+    <small>Simulated delivery · You’ll always review before ordering.</small>
+  </section>
+  <aside>
+    <div class="row"><h2>Your cart</h2><button id="clear">Clear</button></div>
+    <p id="preferences">Start with a guest profile or sign in.</p>
+    <div id="items"></div>
+    <div class="row"><b>Total</b><b id="total">₹0</b></div>
+    <button id="checkout" class="primary" disabled>Review order</button>
+    <label id="audio"><input id="read" type="checkbox"> Read replies aloud</label>
+  </aside>
+</main>
+<dialog id="dialog">
+  <form id="account">
+    <div class="row"><h2>Delivery profile</h2><button type="button" id="close">Close</button></div>
+    <select id="mode" aria-label="Account type"><option value="eval/token">Try as guest</option><option value="signup">Create account</option><option value="login">Log in</option><option value="profile" hidden>Edit profile</option></select>
+    <fieldset id="credentials" hidden>
+      <label>Email<input type="email" name="email"></label>
+      <label>Password<input type="password" name="password" minlength="8"></label>
+    </fieldset>
+    <fieldset id="details">
+      <label>City<select name="city"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
+      <label>Delivery address<input name="address" placeholder="Street, building, area"></label>
+      <label>Diet<select name="diet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-vegetarian</option></select></label>
+      <label>Budget (₹)<input name="budget" type="number" value="500" min="1"></label>
+      <label>Allergens, comma separated<input name="allergens" placeholder="peanut, dairy, soy"></label>
+      <small>We use the city centre for travel estimates. Saving resets your cart.</small>
+    </fieldset>
+    <p id="error" role="alert"></p>
+    <button class="primary">Continue</button>
+  </form>
+</dialog>
+<script type="module" src="/app.js"></script>
+</html>

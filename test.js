@@ -63,6 +63,12 @@ test('expiry and deterministic clock',()=>{
   assert.throws(()=>execute(u,'place_order',{confirmation_id}),/expired/)
   assert.deepEqual([0,15,30,45,60].map(s=>status({created:0},s*1000)),['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'])
 })
+test('suggestions need a choice before a preview',async()=>{
+  const api=await client(diner)
+  assert.equal((await api('chat',{text:'Suggest dinner'})).kind,'suggest')
+  assert.equal((await api('view_cart')).total,0)
+  assert.equal((await api('chat',{text:'first'})).kind,'preview')
+})
 test('large carts require two different approvals',async()=>{
   const api=await client(diner)
   await api('add_to_cart',{...dish,quantity:7})

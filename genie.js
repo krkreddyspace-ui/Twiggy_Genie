@@ -95,6 +95,17 @@ export async function reply(text,state,profile,call) {
     selected=last.items[0].id
     qty=last.items[0].quantity
   }
+  const choice=t.match(/^(?:add |order |get )?(?:the )?(first|second|third|1|2|3)(?: one| option)?$/)
+  if(choice){
+    const index=({first:1,second:2,third:3})[choice[1]] || Number(choice[1])
+    const pick=state.options?.[index-1]
+    if(!pick) return ask('Which dish would you like me to find?')
+    state.options=null
+    await call('add_to_cart',{dish_id:pick.id,quantity:pick.qty})
+    state.filters=pick.filters
+    return preview()
+  }
+  state.options=null
   const phrase=t.split(/\b(?:for something|with|for a)\b/)[0]
   let f=parse(t)
   if(edit){
@@ -130,9 +141,22 @@ export async function reply(text,state,profile,call) {
   const preferred=/light/.test(t)?/salad|sprouts|idli/i:hour<11?/dosa|idli|upma/i:/rice|biryani|thali/i
   const score=i=>i.rating-i.eta_minutes/100+(preferred.test(i.name)?0.4:0)
   const best=options.sort((a,b)=>score(b)-score(a))[0]
+  if(!best && !edit && !usual && !f.restaurant_id && /paneer biryani|chicken biryani/.test(f.query||'')){
+    const fallback={...filters,query:f.query.includes('paneer')?'paneer':'chicken'}
+    delete fallback.cuisine
+    const alternatives=await call('search_restaurants',fallback)
+    const other=alternatives.restaurants.flatMap(r=>r.items).sort((a,b)=>score(b)-score(a))[0]
+    if(other){
+      state.options=[{id:other.id,qty,filters:{...f,query:other.name,cuisine:undefined}}]
+      return say('alternative','I couldn’t find that biryani in '+profile.city+'. Would you like '+qty+' × '+other.name+' for ₹'+other.price*qty+' instead? Say “first” to preview it.')
+    }
+  }
   if(!best) return refuse('No match in '+profile.city+' within your budget and food restrictions. Try another dish or quantity?')
   if(/suggest|show|recommend|options/.test(t)&&!/\border\b/.test(t))
-    return say('suggest',options.slice(0,3).map(i=>i.name+' · ₹'+i.price+' · '+i.eta_minutes+' min').join('\n')+'\nWhich would you like?')
+  {
+    state.options=options.slice(0,3).map(i=>({id:i.id,qty,filters:f}))
+    return say('suggest',options.slice(0,3).map((i,n)=>(n+1)+'. '+i.name+' · ₹'+i.price+' · '+i.eta_minutes+' min').join('\n')+'\nWhich would you like? Say first, second or third.')
+  }
   await call('add_to_cart',{dish_id:best.id,quantity:qty,replace_id:edit?line.id:undefined})
   state.filters=f
   return preview()

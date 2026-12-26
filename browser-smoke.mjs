@@ -10,7 +10,7 @@ try{
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     await page.goto('http://127.0.0.1:'+server.address().port)
-    await page.getByText('Sign in').click()
+    await page.getByRole('button',{name:'Sign in'}).click()
     await page.getByText('Continue').click()
     await page.getByText('Log out').waitFor()
     await page.getByText('Something spicy under ₹300').click()

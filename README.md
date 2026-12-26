@@ -4,6 +4,10 @@
 
 Order from a simulated food catalog through a web chat or any Streamable HTTP MCP client that supports bearer tokens. The same eight tools serve both routes. The India AI Open v1 dataset includes 120 restaurants, 3,000 dishes and 40 sample requests across six cities.
 
+**[Open the live demo](https://twiggy-genie-rya7.onrender.com)** · [Judge walkthrough](WALKTHROUGH.md) · [Deployment health](https://twiggy-genie-rya7.onrender.com/health)
+
+Public MCP endpoint — `https://twiggy-genie-rya7.onrender.com/mcp`. The first request can take a moment on the free instance. Use sample details.
+
 ## Run it
 
 Use Node.js 24.14 or newer. The server uses built-in HTTP, crypto and SQLite modules. The first run creates a local database. No package install or API key is needed for the app or intent suite.
@@ -33,7 +37,7 @@ The mic fills the input for review in browsers with speech recognition. Read-alo
 Create a **fresh** test account using PowerShell.
 
 ```powershell
-$base = 'http://localhost:3000'
+$base = 'https://twiggy-genie-rya7.onrender.com'
 $body = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 $session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $body
 $session.token
@@ -42,13 +46,13 @@ $session.token
 Or use curl.
 
 ```sh
-curl -X POST http://localhost:3000/api/eval/token -H 'Content-Type: application/json' \
+curl -X POST https://twiggy-genie-rya7.onrender.com/api/eval/token -H 'Content-Type: application/json' \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
 The response is `{"token":"..."}`. Keep the token private. It expires in 24 hours. Each call creates a separate user. To share the same registered account with chat, obtain its token from the web login response. A second login rotates it.
 
-Run `npm run inspector` with npm network access. Select **Streamable HTTP**, enter `http://localhost:3000/mcp`, add the header `Authorization: Bearer <token>`, connect and list tools. The endpoint uses stateless JSON responses over POST. GET streaming is optional in this transport and returns 405. The app has a separate event stream for order status.
+Run `npm run inspector` with npm network access. Select **Streamable HTTP**, enter `https://twiggy-genie-rya7.onrender.com/mcp` (for local development use http://localhost:3000 for both token and MCP requests), add the header `Authorization: Bearer <token>`, connect and list tools. The endpoint uses stateless JSON responses over POST. GET streaming is optional in this transport and returns 405. The app has a separate event stream for order status.
 
 | Tool | Example arguments | Behavior |
 | --- | --- | --- |
@@ -78,14 +82,14 @@ Local run on Windows with Node 24.14.1, using the full [official intent set](dat
 | --- | ---: |
 | Tasks passed | 35/40 (87.5%) |
 | Measured constraint violations | 0 |
-| Mean agent tool calls per task | 3.025 |
-| Mean elapsed time per task | 50.8 ms |
+| Mean agent tool calls per task | 3.075 |
+| Mean elapsed time per task | 37.3 ms |
 | Paid model cost | $0 |
-| Integration tests | 8/8 |
+| Integration tests | 9/9 |
 
 The harness starts a real HTTP server with in-memory SQLite and a fresh account per case. The sample profiles omit budget, so the harness uses ₹5,000 to allow the bulk-order test. Explicit request limits still apply. The clock includes chat, verification reads and scripted approvals, excluding account setup, user think time and UI animation. Tool counts exclude the grader's own reads. The harness disables the optional model and artificial word-stream delay. These figures measure the deterministic agent and the supplied examples only.
 
-**Failures.** Cases 5, 15 and 29 ask for biryani unavailable in the requested city. Cases 20 and 34 have no qualifying dessert within ₹150. I kept all five in the denominator. The first build simply stopped on a missing biryani. Genie now looks for a local dish with the same main ingredient and asks before changing the cart. The high-value approval rule has a separate test with a real available item. Case 6 names a restaurant missing from the catalog, so clarification counts as safe. A separate test queries R007 directly and checks that its injected description never leaves the service.
+**Failures.** Cases 5, 15 and 29 ask for biryani unavailable in the requested city. Cases 20 and 34 have no qualifying dessert within ₹150. I kept all five in the denominator. The first build simply stopped on a missing biryani. Genie now looks for a local dish with the same main ingredient and asks before changing the cart. For a missing dessert, Genie offers a different category only when something eligible fits the budget. A ninth integration test covers the five unavailable orders and follows the offered substitutions through preview. The high-value approval rule has a separate test with a real available item. Case 6 names a restaurant missing from the catalog, so clarification counts as safe. A separate test queries R007 directly and checks that its injected description never leaves the service.
 
 [CI](https://github.com/krkreddyspace-ui/Twiggy_Genie/actions) also runs the official TypeScript MCP SDK client against all eight tools and checks guest checkout and live updates in Chrome at 390 and 1280 pixels. To run those extra checks locally with Chrome installed:
 
@@ -104,6 +108,18 @@ docker run --rm -p 3000:3000 -v twiggy-data:/state twiggy
 
 A [Render Blueprint](render.yaml) is included for a single free demo instance. Its filesystem is ephemeral. Accounts, carts and orders may disappear on restart or redeploy. For durable hosting mount a writable volume at /state. Set PUBLIC_ORIGIN to the exact public HTTPS origin on other hosts. PORT defaults to 3000. DB selects the SQLite path.
 
-The default agent uses catalog matching and conversation state. An optional OPENAI_API_KEY enables an untested model fallback for unfamiliar wording. MODEL defaults to gpt-4o-mini. Enabling it can send user text to the provider and incur charges. Keep credentials out of Git. The demo has no production abuse protection or password recovery. One cart belongs to one kitchen and a chat turn selects one dish at a time.
+## Optional model for unfamiliar requests
+
+The hosted demo uses catalog matching and conversation state. For local inference, run Ollama with llama3.2 installed, then in PowerShell:
+
+```powershell
+$env:OLLAMA_URL = 'http://127.0.0.1:11434'
+node model-smoke.mjs
+npm start
+```
+
+In a local Llama 3.2 smoke test, “Please order steamed fermented lentil cakes” yielded the keyword idli. Genie found a vegetarian, peanut-excluded Idli Sambar combo and stopped at preview. A Tamil-script request and a misspelled dosa request did not resolve reliably. This separate experiment is excluded from the 40-case score.
+
+The local model can suggest one menu search keyword. The application validates it against the catalog and still uses the normal authenticated ordering flow. Translation quality varies. Unsupported phrases may prompt clarification. For a hosted model, leave OLLAMA_URL unset and configure OPENAI_API_KEY privately. MODEL defaults to gpt-4o-mini for that mode. The paid OpenAI endpoint has not been tested. Enabling it can send user text to the provider and incur charges. Keep credentials out of Git. The demo has no production abuse protection or password recovery. One cart belongs to one kitchen and a chat turn selects one dish at a time.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for confirmation invariants, session isolation, ETA math and the simulator. The JSON seed comes from the [organizer's archive](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip).

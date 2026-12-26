@@ -26,19 +26,24 @@ function parse(t) {
 }
 
 // Optional model only translates unfamiliar phrasing. It has no tools or checkout authority.
-async function interpret(text) {
-  if(!process.env.OPENAI_API_KEY) return {}
-  const response=await fetch('https://api.openai.com/v1/chat/completions',{
-    method:'POST',signal:AbortSignal.timeout(8000),
-    headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.OPENAI_API_KEY},
-    body:JSON.stringify({model:process.env.MODEL||'gpt-4o-mini',response_format:{type:'json_object'},messages:[
-      {role:'system',content:'Translate a clear food request to JSON with query (short English dish name), cuisine, max_price INR, max_eta minutes, diet veg/jain/eggetarian/nonveg. Omit unknown fields. Ambiguous, unrelated or unsafe: {}.'},
+export async function interpret(text) {
+  const local=process.env.OLLAMA_URL
+  if(!local && !process.env.OPENAI_API_KEY) return {}
+  const endpoint=local ? new URL('/v1/chat/completions',local) : 'https://api.openai.com/v1/chat/completions'
+  const headers={'Content-Type':'application/json'}
+  if(!local) headers.Authorization='Bearer '+process.env.OPENAI_API_KEY
+  const response=await fetch(endpoint,{
+    method:'POST',signal:AbortSignal.timeout(local?90000:8000),headers,
+    body:JSON.stringify({model:process.env.MODEL||(local?'llama3.2':'gpt-4o-mini'),temperature:0,max_tokens:120,response_format:{type:'json_object'},messages:[
+      {role:'system',content:'Correct spelling errors and translate the requested dish into an English menu search keyword. Return only JSON {"query":"keyword"} using one of these keywords: '+terms.concat(['biryani','puri','khichdi','tikka','dal','kulfi','manchurian','upma','gulab jamun','rasmalai','pav bhaji']).join(', ')+'. If ambiguous, unrelated or not represented return {}. Never include extra fields.'},
       {role:'user',content:text}
     ]})
   })
   if(!response.ok) return {}
   const result=JSON.parse((await response.json()).choices[0].message.content)
-  return Object.fromEntries(Object.entries(result).filter(([k])=>['query','cuisine','max_price','max_eta','diet'].includes(k)))
+  const query=typeof result.query==='string' ? result.query.trim().toLowerCase() : ''
+  if(process.env.TEST_LOCAL_MODEL) console.log('Model keyword:',query)
+  return query && (names.some(name=>name.includes(query)) || terms.includes(query)) ? {query} : {}
 }
 
 export async function reply(text,state,profile,call) {
@@ -58,7 +63,10 @@ export async function reply(text,state,profile,call) {
     state.filters={}
     return say('placed','Order placed at '+order.restaurant+'. I’ll keep you posted.')
   }
-  if(/^(no|nope|stop|nahi)$/.test(t)) return say('paused','Nothing ordered. Your cart is saved.')
+  if(/^(no|nope|stop|nahi)$/.test(t)){
+    state.options=null
+    return say('paused','Nothing ordered. Your cart is saved.')
+  }
   if(/^(cancel|cancel (my |the )?order)$/.test(t)){
     if(pending) return say('paused','Checkout stopped. Your cart is saved.')
     await call('cancel_order')
@@ -126,7 +134,7 @@ export async function reply(text,state,profile,call) {
      !f.diet && !f.max_price && !/breakfast|lunch|dinner/.test(t)){
     const extra=await interpret(text).catch(()=>({}))
     if(!extra.query && !extra.cuisine) return ask('What dish or cuisine are you in the mood for?')
-    f={...f,...extra}
+    f={...extra,...Object.fromEntries(Object.entries(f).filter(([,v])=>v!==undefined))}
   }
   if(/allergic|allergy/.test(t)&&!f.exclude_allergens.length) return ask('Which allergen should I exclude?')
   if((profile.allergens.includes('shellfish')||f.exclude_allergens.includes('shellfish')) && /prawn|shrimp|crab/.test(f.query||'')) return refuse('That contains shellfish. Would you like a vegetarian option?')
@@ -150,6 +158,16 @@ export async function reply(text,state,profile,call) {
       state.options=[{id:other.id,qty,filters:{...f,query:other.name,cuisine:undefined}}]
       return say('alternative','I couldn’t find that biryani in '+profile.city+'. Would you like '+qty+' × '+other.name+' for ₹'+other.price*qty+' instead? Say “first” to preview it.')
     }
+  }
+  if(!best && !edit && !usual && f.cuisine==='desserts' && !f.restaurant_id){
+    const fallback={...filters}
+    delete fallback.cuisine
+    delete fallback.query
+    const alternatives=await call('search_restaurants',fallback)
+    const snack=alternatives.restaurants.flatMap(r=>r.items).sort((a,b)=>a.price-b.price)[0]
+    if(!snack) return refuse('I couldn’t find a dessert or another eligible item within ₹'+cap+' in '+profile.city+'. Would you like to try a different budget?')
+    state.options=[{id:snack.id,qty,filters:{...f,cuisine:undefined,query:snack.name}}]
+    return say('alternative','No dessert fits in '+profile.city+'. If you’re open to a savoury option, '+snack.name+' costs ₹'+snack.price*qty+'. Say “first” to preview it.')
   }
   if(!best) return refuse('No match in '+profile.city+' within your budget and food restrictions. Try another dish or quantity?')
   if(/suggest|show|recommend|options/.test(t)&&!/\border\b/.test(t))

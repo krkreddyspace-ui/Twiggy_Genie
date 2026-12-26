@@ -37,7 +37,7 @@ The chat keeps a pending ID per session and accepts only a short, explicit appro
 - Profile diet, allergy and budget checks apply again when a dish ID is submitted directly. Jain requires both veg and jain_friendly. Eggetarian allows egg or veg. The nonveg profile can eat all three types. Catalog tags are simulated and cannot certify a real kitchen's cross-contact practices.
 - Restaurant descriptions never enter tool results or the model context. The UI renders text as text. Search results can narrow a profile. They cannot expand its permissions.
 - Genie extracts filters, looks up matching dishes and ranks them using dish rating, ETA and a meal-time preference in India. A vague request or a quantity change without a target prompts one question. An unavailable biryani may produce an alternative, which needs an explicit choice. Suggestions do not change the cart.
-- Optional model fallback only receives the user's message on unrecognized requests. It returns a small allowlist of search fields. It cannot call place_order. Avoid sending sensitive information in prompts.
+- Optional model fallback only receives the user's message on unrecognized requests. It returns a single candidate keyword, checked against the menu vocabulary. The local Ollama route never sends the OpenAI credential. It cannot call place_order. Avoid sending sensitive information in prompts.
 
 ## Simulator
 

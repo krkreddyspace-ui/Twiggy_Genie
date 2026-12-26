@@ -4,7 +4,28 @@ import {post,client,server} from './harness.js'
 import {status,execute} from './commerce.js'
 import {shops,menu,profile} from './catalog.js'
 
+import samples from './data/intents.json' with {type:'json'}
 after(()=>server.close())
+
+test('missing inventory never triggers an automatic substitution',async()=>{
+  for(const id of [5,15,20,29,34]){
+    const sample=samples.find(s=>s.id===id)
+    const api=await client({...sample.profile,budget:5000})
+    const first=await api('chat',{text:sample.text})
+    assert.ok(['alternative','refuse'].includes(first.kind))
+    assert.equal((await api('view_cart')).total,0)
+    assert.ok((await api('track_order')).error)
+    if(first.kind==='alternative'){
+      const pick=await api('chat',{text:'first'})
+      assert.equal(pick.kind,'preview')
+      if(id===5){
+        assert.ok((await api('view_cart')).total>2000)
+        assert.equal((await api('chat',{text:'yes'})).kind,'again')
+        assert.ok((await api('track_order')).error)
+      }
+    }
+  }
+})
 const diner={city:'Bengaluru',diet:'veg',allergens:[],budget:5000}
 const dish={dish_id:'D0001'}
 test('auth, profile and token rotation',async()=>{

@@ -1,6 +1,7 @@
 import {once} from 'node:events'
 process.env.DB=':memory:'
 delete process.env.OPENAI_API_KEY
+if(!process.env.TEST_LOCAL_MODEL) delete process.env.OLLAMA_URL
 export const {server}=await import('./server.js')
 server.listen(0,'127.0.0.1')
 await once(server,'listening')

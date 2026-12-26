@@ -180,6 +180,18 @@ export const server=createServer(async(req,res)=>{
       save.run(JSON.stringify(user),row.id)
       return send({saved:user.saved})
     }
+    if(path==='/api/switch-restaurant'){
+      check(!busy.has(row.id),'Wait for Genie to finish.')
+      check(JSON.stringify(user.lines)===JSON.stringify(body.previous),'Cart changed. Check it before switching restaurants.')
+      // Validate the new dish against the profile before replacing any stored items.
+      check(typeof body.dish_id==='string' && /^D[0-9]{4}$/.test(body.dish_id),'Invalid dish.')
+      const next={...user,lines:{},preview:null}
+      const result=execute(next,'add_to_cart',{dish_id:body.dish_id,quantity:1})
+      check(result.total,'Choose an available dish.')
+      save.run(JSON.stringify(next),row.id)
+      chats.delete(row.session)
+      return send(result)
+    }
     if(path==='/api/reorder'){
       check(!busy.has(row.id),'Wait for Genie to finish.')
       check(!Object.keys(user.lines).length,'Clear your current cart before repeating an order.')

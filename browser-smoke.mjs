@@ -16,7 +16,7 @@ try{
     await page.locator('#logout').waitFor()
     await page.locator('.card').first().waitFor()
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-    assert.ok(await page.locator('#welcome img').evaluate(img=>img.complete && img.naturalWidth>0))
+    assert.ok(await page.locator('#welcome img').evaluate(async img=>{await img.decode();return img.naturalWidth>0}))
     await page.locator('#query').fill('Mysore Masala Dosa')
     await page.locator('.heart').first().click()
     await page.locator('.heart[aria-pressed=true]').waitFor()
@@ -26,6 +26,13 @@ try{
     await page.locator('#body input').fill('Mysore Masala Dosa')
     await page.locator('#body .add').first().click()
     await page.locator('#body .step').first().waitFor()
+    if(width===390){
+      await page.locator('#body .dark').click()
+      await page.locator('#sidebar.open').waitFor()
+      await page.locator('#closeCart').click()
+      await page.locator('.card h3 button').first().click()
+      await page.locator('#body input').fill('Mysore Masala Dosa')
+    }
     await page.locator('#body .step button').nth(1).click()
     await page.locator('#body .step b').filter({hasText:'2'}).first().waitFor()
     await page.locator('#body .step button').first().click()

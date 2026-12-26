@@ -13,8 +13,8 @@
     <a class="brand" href="/" aria-label="Twiggy Genie home"><i data-icon="spark"></i>Twiggy<span>Genie</span></a>
     <button id="city"><i data-icon="pin"></i><span>Bengaluru</span><i data-icon="down"></i></button>
     <nav>
-      <button id="saved"><i data-icon="heart"></i><span>Saved</span></button>
-      <button id="orders"><i data-icon="clock"></i><span>Orders</span></button>
+      <button id="saved" aria-label="Saved restaurants"><i data-icon="heart"></i><span>Saved</span></button>
+      <button id="orders" aria-label="Orders"><i data-icon="clock"></i><span>Orders</span></button>
       <button id="profile" class="dark"><i data-icon="user"></i><span>Sign in</span></button>
       <button id="logout" hidden aria-label="Log out" title="Log out"><i data-icon="exit"></i><span>Log out</span></button>
     </nav>
@@ -62,7 +62,7 @@
     <button id="more" hidden>Show more restaurants</button>
   </section>
  </div>
- <aside id="sidebar">
+ <aside id="sidebar" aria-label="Order and cart">
   <div id="tracking" class="panel" hidden></div>
   <div id="cart" class="panel">
     <div class="row"><h2><i data-icon="bag"></i>Your cart <span id="badge">0</span></h2><button id="clear">Clear</button><button id="closeCart" aria-label="Close cart"><i data-icon="x"></i></button></div>

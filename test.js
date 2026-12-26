@@ -131,3 +131,17 @@ test('saved restaurants and order history are private, reorders need a new previ
   assert.ok((await a('reorder',{order_id})).error)
   assert.equal((await a('view_cart')).total,0)
 })
+
+test('switching kitchens is conditional on the cart seen by the diner',async()=>{
+  const api=await client(diner)
+  await api('add_to_cart',dish)
+  const previous={D0001:1}
+  assert.ok((await api('switch-restaurant',{previous,dish_id:'D0002'})).error)
+  assert.equal((await api('view_cart')).total,343)
+  const {restaurants}=await api('search_restaurants')
+  const other=restaurants.find(r=>r.id!=='R001').items[0].id
+  await api('add_to_cart',dish)
+  assert.ok((await api('switch-restaurant',{previous,dish_id:other})).error)
+  const result=await api('switch-restaurant',{previous:{D0001:2},dish_id:other})
+  assert.deepEqual(result.items.map(i=>i.id),[other])
+})

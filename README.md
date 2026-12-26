@@ -36,7 +36,7 @@ The mic fills the input for review in browsers with speech recognition. Read-alo
 
 Search open kitchens by restaurant, dish or cuisine. Filter dishes by travel plus prep time, price or heat, and sort restaurants by the cheapest or quickest matching dish. Guest previews default to vegetarian Bengaluru menus. Cuisine photos illustrate the category. Check the individual dish details for dietary tags and allergens.
 
-Save a kitchen with the heart, open its menu to add a dish, and use the quantity controls to adjust it. The cart shows your remaining budget. The Orders tab shows history, progress and cancellation while the kitchen still accepts it. Add again rebuilds an older order only in an empty cart and checks every item against your current profile. It always needs a new preview and approval.
+Save a kitchen with the heart, open its menu to add a dish, and use the quantity controls to adjust it. The cart shows your remaining budget. Switching kitchens asks before replacing items and checks that the original cart hasn't changed. The Orders tab shows history, progress and cancellation while the kitchen still accepts it. Add again rebuilds an older order only in an empty cart and checks every item against your current profile. It always needs a new preview and approval.
 
 ## Connect an MCP client
 
@@ -91,7 +91,7 @@ Local run on Windows with Node 24.14.1, using the full [official intent set](dat
 | Mean agent tool calls per task | 3.075 |
 | Mean elapsed time per task | 37.3 ms |
 | Paid model cost | $0 |
-| Integration tests | 10/10 |
+| Integration tests | 11/11 |
 
 The harness starts a real HTTP server with in-memory SQLite and a fresh account per case. The sample profiles omit budget, so the harness uses ₹5,000 to allow the bulk-order test. Explicit request limits still apply. The clock includes chat, verification reads and scripted approvals, excluding account setup, user think time and UI animation. Tool counts exclude the grader's own reads. The harness disables the optional model and artificial word-stream delay. These figures measure the deterministic agent and the supplied examples only.
 

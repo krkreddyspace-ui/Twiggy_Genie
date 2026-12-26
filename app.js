@@ -57,7 +57,14 @@ function show(title){
 }
 $('dismiss').onclick=()=>sheet.close()
 function drawer(open){
+  if(narrow()){
+    document.querySelector('header').inert=open
+    document.querySelector('.left').inert=open
+    $('dock').inert=open
+  }else for(const node of document.querySelectorAll('header,.left,#dock'))node.inert=false
+  const wasOpen=$('sidebar').classList.contains('open')
   $('sidebar').classList.toggle('open',open)
+  if(wasOpen&&!open&&narrow())$('openCart').focus({preventScroll:true})
   $('shade').hidden=!open||!narrow()
   if(open){
     $('sidebar').scrollTop=0
@@ -209,6 +216,7 @@ function openMenu(r,initial=r.items){
   const input=el('input'), search=el('label',null,'search'), list=el('div')
   input.type='search'
   input.placeholder='Search this menu'
+  input.setAttribute('aria-label','Search this menu')
   search.append(input)
   let dishes=initial
   const all=button('See all '+r.items.length+' dishes',()=>{dishes=r.items;all.hidden=true;input.value='';updateMenu()},'link')
@@ -217,6 +225,7 @@ function openMenu(r,initial=r.items){
   panel.append(row(el('small',r.cuisine+' · ★ '+r.rating+' · '+diets[profile.diet]),view),search,all,list)
   updateMenu=()=>{
     view.textContent='Cart · ₹'+cart.total
+    view.disabled=!cart.total
     list.replaceChildren()
     for(const d of dishes.filter(i=>i.name.toLowerCase().includes(input.value.trim().toLowerCase()))){
       const line=el('div',null,'line'),info=el('div')
@@ -239,7 +248,13 @@ async function editCart(id,quantity){
   if(busy)return notify('Finish the current request first.')
   busy=true
   try{
-    renderCart(await api('add_to_cart',{dish_id:id,quantity,set:true}))
+    const current=cart.items[0]?.restaurant_id
+    const target=restaurants.find(r=>r.items.some(d=>d.id===id))
+    if(quantity && current && target && target.id!==current){
+      const previous=Object.fromEntries(cart.items.map(i=>[i.id,i.quantity]))
+      if(!confirm('Start a new cart at '+target.name+'? This will replace your ₹'+cart.total+' cart from '+cart.restaurant+'.'))return
+      renderCart(await api('switch-restaurant',{dish_id:id,previous}))
+    }else renderCart(await api('add_to_cart',{dish_id:id,quantity,set:true}))
     removeActions()
     notify(quantity?'Cart updated':'Removed from cart')
   }finally{busy=false}

@@ -1,6 +1,6 @@
 FROM node:24-alpine
 WORKDIR /app
-COPY --chown=node:node *.js *.html *.css package.json ./
+COPY --chown=node:node *.js *.html *.css *.webp package.json ./
 COPY --chown=node:node data/*.json ./data/
 RUN mkdir /state && chown node:node /state
 USER node

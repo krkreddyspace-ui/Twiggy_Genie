@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {randomBytes,randomUUID,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
-import {check,profile} from './catalog.js'
+import {check,profile,search,shops} from './catalog.js'
 import {execute,status} from './commerce.js'
 import {tools,validate} from './tools.js'
 import {reply} from './genie.js'
@@ -15,7 +15,7 @@ db.exec('CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,
 const find=db.prepare('SELECT * FROM users WHERE session=? AND expires>?')
 const save=db.prepare('UPDATE users SET data=? WHERE id=?')
 const chats=new Map(), busy=new Set()
-const assets={'/':'index.html','/app.js':'app.js','/style.css':'style.css'}
+const assets={'/':'index.html','/app.js':'app.js','/style.css':'style.css','/food.webp':'food.webp','/hero.webp':'hero.webp'}
 
 async function auth(path,body) {
   const token=randomBytes(32).toString('hex')
@@ -122,7 +122,8 @@ export const server=createServer(async(req,res)=>{
   try {
     if(path==='/health') return send({commit:process.env.RENDER_GIT_COMMIT||'local',status:'ready'})
     if(Object.hasOwn(assets,path)){
-      res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css')
+      res.setHeader('Content-Type',path.endsWith('.webp')?'image/webp':path==='/'?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css')
+      if(path.endsWith('.webp')) res.setHeader('Cache-Control','public, max-age=86400')
       return res.end(readFileSync(new URL(assets[path],import.meta.url)))
     }
     if(req.headers.origin && req.headers.origin!==(process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL) &&
@@ -133,6 +134,10 @@ export const server=createServer(async(req,res)=>{
     for await(const part of req){raw+=part;check(raw.length<32000,'Request too large')}
     const body=JSON.parse(raw||'{}')
     if(['/api/eval/token','/api/signup','/api/login'].includes(path)) return send(await auth(path,body))
+    if(path==='/api/explore'){
+      const guest=profile({city:body.city||'Bengaluru',diet:'veg',budget:500})
+      return send({restaurants:search(guest,{})})
+    }
     const authHeader=req.headers.authorization||''
     const row=/^Bearer /i.test(authHeader)&&find.get(hash(authHeader.slice(7)),Date.now())
     if(!row){res.setHeader('WWW-Authenticate','Bearer');return send({error:'Sign in again.'},401)}
@@ -163,6 +168,29 @@ export const server=createServer(async(req,res)=>{
       return
     }
     const user=JSON.parse(row.data)
+    if(path==='/api/library'){
+      return send({saved:user.saved||[],orders:user.orders.map(o=>execute(user,'track_order',{order_id:o.order_id}))})
+    }
+    if(path==='/api/favourite'){
+      check(shops.some(r=>r.city===user.profile.city && r.id===body.id) && typeof body.saved==='boolean','Unknown restaurant')
+      const saved=new Set(user.saved)
+      if(body.saved) saved.add(body.id)
+      else saved.delete(body.id)
+      user.saved=[...saved]
+      save.run(JSON.stringify(user),row.id)
+      return send({saved:user.saved})
+    }
+    if(path==='/api/reorder'){
+      check(!busy.has(row.id),'Wait for Genie to finish.')
+      check(!Object.keys(user.lines).length,'Clear your current cart before repeating an order.')
+      const order=user.orders.find(o=>o.order_id===body.order_id)
+      check(order,'No matching order.')
+      // Stage the full cart in memory. A failed line leaves the stored cart untouched.
+      for(const item of order.items) execute(user,'add_to_cart',{dish_id:item.id,quantity:item.quantity})
+      chats.delete(row.session)
+      save.run(JSON.stringify(user),row.id)
+      return send(execute(user,'view_cart',{}))
+    }
     if(path==='/api/profile'){
       if(Object.keys(body).length){
         check(!busy.has(row.id),'Wait for the current turn.')
@@ -173,6 +201,12 @@ export const server=createServer(async(req,res)=>{
         save.run(JSON.stringify(user),row.id)
       }
       return send(user.profile)
+    }
+    if(path==='/api/add_to_cart'){
+      check(!busy.has(row.id),'Wait for Genie to finish.')
+      const result=invoke(row,'add_to_cart',body)
+      chats.delete(row.session)
+      return send(result)
     }
     if(path.startsWith('/api/')) return send(invoke(row,path.slice(5),body))
     send({},404)

@@ -15,3 +15,18 @@ jobs:
       - run: npm install --ignore-scripts --no-save @modelcontextprotocol/sdk@1 zod@3 playwright-core@1
       - run: node sdk-smoke.mjs
       - run: node browser-smoke.mjs
+      - name: Verify the public demo after deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          DEMO_URL: https://twiggy-genie-rya7.onrender.com
+        run: |
+          for attempt in {1..30}; do
+            if curl -fsS --max-time 10 "$DEMO_URL/health" | grep -q "$GITHUB_SHA"; then
+              node sdk-smoke.mjs
+              node browser-smoke.mjs
+              exit 0
+            fi
+            sleep 8
+          done
+          echo 'The demo did not switch to this commit in time.'
+          exit 1

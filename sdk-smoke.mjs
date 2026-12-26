@@ -1,12 +1,18 @@
 import {Client} from '@modelcontextprotocol/sdk/client/index.js'
 import {StreamableHTTPClientTransport} from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import {server,post} from './harness.js'
+import {server} from './harness.js'
 import assert from 'node:assert/strict'
 
 const client=new Client({name:'twiggy-smoke',version:'1.0.0'})
 try {
-  const {token}=await post('/api/eval/token',{diet:'veg',city:'Bengaluru',budget:500})
-  const url=new URL('http://127.0.0.1:'+server.address().port+'/mcp')
+  const base=process.env.DEMO_URL||'http://127.0.0.1:'+server.address().port
+  const profile={diet:'veg',city:'Bengaluru',budget:500}
+  const {token}=await (await fetch(base+'/api/eval/token',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(profile)
+  })).json()
+  assert.ok(token)
+  const url=new URL('/mcp',base)
+  console.log('Testing',url.href)
   await client.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers:{Authorization:'Bearer '+token}}}))
   assert.equal((await client.listTools()).tools.length,8)
   async function call(name,args={}){

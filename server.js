@@ -118,6 +118,7 @@ export const server=createServer(async(req,res)=>{
     res.end(JSON.stringify(data))
   }
   try {
+    if(path==='/health') return send({commit:process.env.RENDER_GIT_COMMIT||'local',status:'ready'})
     if(Object.hasOwn(assets,path)){
       res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css')
       return res.end(readFileSync(new URL(assets[path],import.meta.url)))

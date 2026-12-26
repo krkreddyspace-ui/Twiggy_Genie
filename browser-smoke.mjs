@@ -15,7 +15,7 @@ try{
     await page.getByText('Log out').waitFor()
     await page.getByText('Something spicy under ₹300').click()
     await page.getByText(/Place this order/).waitFor()
-    assert.notEqual(await page.locator('#total').textContent(),'₹0')
+    assert.match(await page.locator('#total').textContent(),/^₹[1-9]\d*$/)
     await page.locator('#prompt').fill('yes')
     await page.locator('#send').click()
     await page.getByText(/Order placed at/).waitFor()

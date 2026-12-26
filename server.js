@@ -96,6 +96,8 @@ async function chat(row,body,req,res) {
     const {result}=await response.json()
     check(result,'Session expired.')
     check(!result.isError,result.content[0].text)
+    if(name==='add_to_cart'||name==='view_cart') emit({cart:result.structuredContent})
+    if(name==='place_order' && result.structuredContent.status==='PLACED') emit({cart:{items:[],total:0}})
     return result.structuredContent
   }
   try{

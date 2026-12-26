@@ -20,6 +20,9 @@ async function request(path,data={}){
 const api=async(path,data)=>(await request(path,data)).json()
 async function refresh(){
   const c=await api('view_cart')
+  if(!working) renderCart(c)
+}
+function renderCart(c){
   $('items').textContent=c.total?c.restaurant+' · '+c.eta_minutes+' min':'Your picks will appear here.'
   for(const i of c.items){
     const row=document.createElement('p')
@@ -102,6 +105,7 @@ async function send(text){
       buffer=parts.pop()
       for(const line of parts){
         const event=JSON.parse(line)
+        if(event.cart) renderCart(event.cart)
         if(event.tool) calls.push(event.tool.replaceAll('_',' '))
         trace.textContent=calls.join(' → ')
         if(event.delta) answer.textContent+=event.delta
@@ -109,7 +113,6 @@ async function send(text){
       }
     }
     if($('read').checked && window.speechSynthesis) speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent))
-    await refresh()
   }catch(e){answer.textContent=e.message}
   finally{working=false;$('send').disabled=false;$('prompt').focus()}
 }

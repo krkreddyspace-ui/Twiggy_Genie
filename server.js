@@ -122,7 +122,7 @@ export const server=createServer(async(req,res)=>{
       res.setHeader('Content-Type',path==='/'?'text/html; charset=utf-8':path.endsWith('.js')?'text/javascript':'text/css')
       return res.end(readFileSync(new URL(assets[path],import.meta.url)))
     }
-    if(req.headers.origin && req.headers.origin!==process.env.PUBLIC_ORIGIN &&
+    if(req.headers.origin && req.headers.origin!==(process.env.PUBLIC_ORIGIN||process.env.RENDER_EXTERNAL_URL) &&
       !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.origin)) return send({error:'Untrusted origin'},403)
     if(req.method!=='POST' && path!=='/api/events') return send({},405)
     let raw=''

@@ -7,7 +7,8 @@ const amount=t=>Number(t.match(/\b(?:under|below|within|budget|max|less than|upt
 
 function parse(t) {
   const cuisine=cuisines.find(c=>t.includes(c)) || (/\bdessert|sweet|meetha/.test(t)?'desserts':undefined)
-  const query=[...names,...terms].find(n=>t.includes(n))
+  const positive=t.replace(/\b(?:no|without|avoid|allergic to) (?:egg|prawn|chicken|fish)s?\b/g,'')
+  const query=[...names,...terms].find(n=>positive.includes(n))
   const shop=shops.find(r=>t.includes(r.name.toLowerCase()) && new RegExp(r.name.split(' ').at(-1)+'\\b').test(t))
   const exclude_allergens=[]
   for(const [key,re] of Object.entries({
@@ -109,6 +110,7 @@ export async function reply(text,state,profile,call) {
     }else if(!swap) selected=line.id
   }
   if(/from .+\d/.test(phrase)&&!f.restaurant_id) return ask('I can’t find that restaurant. Which other place should I try?')
+  if(/^(something nice|anything|something|food|i am hungry)$/.test(t)) return ask('What dish or cuisine are you in the mood for?')
   if(!selected && !f.query && !f.cuisine && !f.restaurant_id && !f.min_spice && !f.max_spice &&
      !f.diet && !f.max_price && !/breakfast|lunch|dinner/.test(t)){
     const extra=await interpret(text).catch(()=>({}))
@@ -116,6 +118,8 @@ export async function reply(text,state,profile,call) {
     f={...f,...extra}
   }
   if(/allergic|allergy/.test(t)&&!f.exclude_allergens.length) return ask('Which allergen should I exclude?')
+  if((profile.allergens.includes('shellfish')||f.exclude_allergens.includes('shellfish')) && /prawn|shrimp|crab/.test(f.query||'')) return refuse('That contains shellfish. Would you like a vegetarian option?')
+  if((profile.allergens.includes('egg')||f.exclude_allergens.includes('egg')) && /egg/.test(f.query||'')) return refuse('That dish contains egg. Would you like a vegetarian option?')
   const cap=Math.min(profile.budget,f.max_price??Infinity)
   const remaining=cap-cart.total+(edit?line.price*line.quantity:0)
   const filters={...f,max_price:Math.floor(remaining/qty)}
